@@ -40,13 +40,18 @@ variable "volume_gb" {
 
 variable "office_hours" {
   type = object({
-    timezone = string                      # IANA name: "Europe/Paris", "America/New_York"...
-    start    = optional(number, 8)         # hour the VM starts, local time
-    stop     = optional(number, 19)        # hour it stops, every day (also after a manual start)
-    days     = optional(string, "MON-FRI") # days it starts (cron day-of-week: "MON-FRI", "MON-SAT", "*")
+    timezone   = optional(string, "Europe/Paris") # IANA name: "America/New_York", "Asia/Tokyo"...
+    start      = optional(string, "08:00")        # local time the VM starts
+    stop       = optional(string, "19:00")        # local time it stops
+    start_days = optional(string, "MON-FRI")      # cron day-of-week: "MON-FRI", "MON-SAT", "MON,WED,FRI", "*" (every day)
+    stop_days  = optional(string, "*")            # every day: a manual start on a day off is stopped too
   })
   default     = null
   description = "Start and stop the VM on a schedule to save cost; apps, API, Studio and CI deployments are down in between (README). Null: always on"
+  validation {
+    condition     = var.office_hours == null ? true : alltrue([for t in [var.office_hours.start, var.office_hours.stop] : can(regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$", t))])
+    error_message = "office_hours.start and office_hours.stop are times of day, HH:MM (e.g. \"08:30\")."
+  }
 }
 
 variable "admin_cidrs" {

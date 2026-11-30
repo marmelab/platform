@@ -83,11 +83,17 @@ installer's values.
 ## Office hours
 
 With `office_hours` set, EventBridge Scheduler starts and stops the VM, through a `<name>-scheduler` role limited to
-that instance. Only the time zone is required; the hours and the start days default to 8h to 19h, Monday to Friday:
+that instance. Every field is optional; the defaults start the VM at 08:00 Monday to Friday and stop it at 19:00 every
+day, Paris time (stopping every day also stops a manual start on a day off):
 
 ```hcl
-office_hours = { timezone = "America/New_York" }                                 # 8h-19h on weekdays, New York time
-office_hours = { timezone = "Asia/Tokyo", start = 7, stop = 21, days = "MON-SAT" } # 7h-21h, Saturday included
+office_hours = {
+  timezone   = "America/New_York" # IANA time zone name
+  start      = "07:30"            # local time, HH:MM
+  stop       = "20:00"
+  start_days = "MON-SAT"          # cron day-of-week: "MON-FRI", "MON,WED,FRI", "*" (every day)
+  stop_days  = "*"
+}
 ```
 
 While the VM is stopped, everything is down: the apps, the API and MCP connector, Studio, CI deployments and Claude
