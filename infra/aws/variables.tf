@@ -40,9 +40,10 @@ variable "volume_gb" {
 
 variable "office_hours" {
   type = object({
-    start    = string # EventBridge Scheduler expression, e.g. "cron(0 8 ? * MON-FRI *)"
-    stop     = string # e.g. "cron(0 19 * * ? *)"
-    timezone = string # e.g. "Europe/Paris"
+    timezone = string                      # IANA name: "Europe/Paris", "America/New_York"...
+    start    = optional(number, 8)         # hour the VM starts, local time
+    stop     = optional(number, 19)        # hour it stops, every day (also after a manual start)
+    days     = optional(string, "MON-FRI") # days it starts (cron day-of-week: "MON-FRI", "MON-SAT", "*")
   })
   default     = null
   description = "Start and stop the VM on a schedule to save cost; apps, API, Studio and CI deployments are down in between (README). Null: always on"

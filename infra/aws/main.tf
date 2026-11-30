@@ -183,7 +183,10 @@ resource "aws_iam_role_policy" "scheduler" {
 }
 
 resource "aws_scheduler_schedule" "office_hours" {
-  for_each                     = var.office_hours != null ? { start = var.office_hours.start, stop = var.office_hours.stop } : {}
+  for_each = var.office_hours != null ? {
+    start = "cron(0 ${var.office_hours.start} ? * ${var.office_hours.days} *)"
+    stop  = "cron(0 ${var.office_hours.stop} * * ? *)"
+  } : {}
   name                         = "${var.name}-${each.key}"
   schedule_expression          = each.value
   schedule_expression_timezone = var.office_hours.timezone

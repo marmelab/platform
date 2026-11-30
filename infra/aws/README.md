@@ -82,12 +82,18 @@ installer's values.
 
 ## Office hours
 
-With `office_hours` set (terraform.tfvars.example: 8h to 19h on weekdays, Paris time), EventBridge Scheduler starts
-and stops the VM, through a `<name>-scheduler` role limited to that instance. Everything is down in between: the apps,
-the API and MCP connector, Studio, CI deployments and Claude Code on the web sessions. Every container comes back on
-boot (apps stopped by their builder stay stopped), and the daily backup runs at the first boot after `backup_hour`
-(02:00 UTC by default): every weekday morning. A stop cuts any running upgrade or deployment, so keep upgrades away
-from the stop time.
+With `office_hours` set, EventBridge Scheduler starts and stops the VM, through a `<name>-scheduler` role limited to
+that instance. Only the time zone is required; the hours and the start days default to 8h to 19h, Monday to Friday:
+
+```hcl
+office_hours = { timezone = "America/New_York" }                                 # 8h-19h on weekdays, New York time
+office_hours = { timezone = "Asia/Tokyo", start = 7, stop = 21, days = "MON-SAT" } # 7h-21h, Saturday included
+```
+
+While the VM is stopped, everything is down: the apps, the API and MCP connector, Studio, CI deployments and Claude
+Code on the web sessions. Every container comes back on boot (apps stopped by their builder stay stopped), and the
+daily backup runs at `backup_hour` (UTC), or at the next start when the VM was off then. A stop cuts any running
+upgrade or deployment, so keep upgrades away from the stop time.
 
 Outside the hours, start it by hand (IAM action `ec2:StartInstances`); the next scheduled stop catches it:
 
