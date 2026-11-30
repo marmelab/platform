@@ -43,6 +43,8 @@ BACKUP_S3_BUCKET=example-backups
 BACKUP_S3_REGION=eu-west-3
 BACKUP_S3_ACCESS_KEY_ID=AKIABACKUP
 BACKUP_S3_SECRET_ACCESS_KEY=s3+secret/with=base64
+BACKUP_HOUR=18
+BACKUP_TIMEZONE=Europe/Paris
 ENV
 
 # 1. First install from the env file alone: every key lands in deploy/.env, nothing is asked
@@ -62,6 +64,8 @@ expect "S3 bucket" BACKUP_S3_BUCKET example-backups
 expect "S3 region" BACKUP_S3_REGION eu-west-3
 expect "S3 access key" BACKUP_S3_ACCESS_KEY_ID AKIABACKUP
 expect "S3 secret" BACKUP_S3_SECRET_ACCESS_KEY s3+secret/with=base64
+expect "backup hour" BACKUP_HOUR 18
+expect "backup time zone" BACKUP_TIMEZONE Europe/Paris
 check "the env file does not leak into the compose project" bash -c "! grep -q '^ADMIN_EMAIL=' '$tmp/.env'"
 echo "PLATFORM_ADMIN_EMAIL=alice.admin@example.com" > "$tmp/.env.local" # what a completed first install leaves
 

@@ -167,8 +167,11 @@ resource "aws_iam_role" "scheduler" {
   count = var.office_hours != null ? 1 : 0
   name  = "${var.name}-scheduler"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "scheduler.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow", Principal = { Service = "scheduler.amazonaws.com" }, Action = "sts:AssumeRole",
+      Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } } # schedules of this account only
+    }]
   })
 }
 
@@ -378,6 +381,7 @@ locals {
     var.acme_email != "" ? ["ACME_EMAIL=${var.acme_email}"] : [],
     var.admin_email != "" ? ["ADMIN_EMAIL=${var.admin_email}"] : [],
     local.ci_allowed != "" ? ["CI_ALLOWED_WORKFLOWS=${local.ci_allowed}"] : [],
+    var.office_hours != null ? ["BACKUP_HOUR=${var.office_hours.backup_hour}", "BACKUP_TIMEZONE=${var.office_hours.timezone}"] : [],
     [""],
   ))
 }

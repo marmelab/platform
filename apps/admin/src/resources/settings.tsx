@@ -11,7 +11,7 @@ interface SettingsRecord {
   overrides: { key: string; value: string; env: string | null; updated_at: string }[];
 }
 
-/** `{ backup: { hour_utc: 2 } }` as `backup.hour_utc: 2`. */
+/** `{ backup: { hour: 2 } }` as `backup.hour: 2`. */
 function flatten(value: unknown, prefix = ""): [string, string][] {
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
     return Object.entries(value).flatMap(([key, child]) => flatten(child, prefix ? `${prefix}.${key}` : key));

@@ -189,10 +189,12 @@ services:
       # connection pooler: admin console (RELOAD, KILL) and the auth_query role's password (set by init)
       POOLER_ADMIN_PASSWORD: ${POOLER_ADMIN_PASSWORD}
       POOLER_AUTH_PASSWORD: ${POOLER_AUTH_PASSWORD}
-      # Backups (M7, apps/control-plane/README.md, "Backups"): daily at BACKUP_HOUR (UTC) on the backups volume, or on
-      # an S3-compatible bucket when BACKUP_S3_* are set (or the backup_s3_* settings, which override them).
+      # Backups (M7, apps/control-plane/README.md, "Backups"): daily at BACKUP_HOUR (in BACKUP_TIMEZONE, UTC by default)
+      # on the backups volume, or on an S3-compatible bucket when BACKUP_S3_* are set (or the backup_s3_* settings,
+      # which override them).
       BACKUP_ENABLED: ${BACKUP_ENABLED:-}
       BACKUP_HOUR: ${BACKUP_HOUR:-}
+      BACKUP_TIMEZONE: ${BACKUP_TIMEZONE:-}
       BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-}
       BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-}
       BACKUP_MANUAL_RETENTION_DAYS: ${BACKUP_MANUAL_RETENTION_DAYS:-}

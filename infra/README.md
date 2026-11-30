@@ -21,7 +21,8 @@ BACKUP_S3_SECRET_ACCESS_KEY=...
 
 Shell syntax (`KEY=value`, quote a value with spaces); every key is optional (no SMTP: sign-ups are confirmed without
 email; no bucket: backups stay on the VM). The rest (ACME email, first admin, GitHub organization) is given to the
-installer as options or in the same file (`ACME_EMAIL`, `ADMIN_EMAIL`, `CI_ALLOWED_WORKFLOWS`, INSTALL.md §5).
+installer as options or in the same file (`ACME_EMAIL`, `ADMIN_EMAIL`, `CI_ALLOWED_WORKFLOWS`, INSTALL.md §5), and
+`BACKUP_HOUR` and `BACKUP_TIMEZONE` when the VM does not run at night.
 
 - [`aws/`](aws/README.md): OpenTofu module, EC2 + Route 53 + S3 + SES, outputs the file (`tofu output -raw env_file`).
 - Another provider: a module in `infra/<provider>/` with the same `env_file` output, or the file written by hand.

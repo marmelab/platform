@@ -177,7 +177,7 @@ export const Dashboard = () => {
             </div>
           )}
           <div className="text-muted-foreground">
-            {stats.backups.enabled ? `daily at ${String(stats.backups.hour_utc).padStart(2, "0")}:00 UTC` : "scheduled backups off"} ·{" "}
+            {stats.backups.enabled ? `daily at ${String(stats.backups.hour).padStart(2, "0")}:00 ${stats.backups.timezone}` : "scheduled backups off"} ·{" "}
             {stats.backups.target === "s3" ? "S3" : "local volume only"}
             {stats.backups.last_run?.run_started_at ? ` · last run ${dateTime(stats.backups.last_run.run_started_at)}` : ""}
           </div>
