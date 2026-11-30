@@ -38,6 +38,16 @@ variable "volume_gb" {
   description = "Root volume size (images, databases, Storage files, local backups)"
 }
 
+variable "office_hours" {
+  type = object({
+    start    = string # EventBridge Scheduler expression, e.g. "cron(0 8 ? * MON-FRI *)"
+    stop     = string # e.g. "cron(0 19 * * ? *)"
+    timezone = string # e.g. "Europe/Paris"
+  })
+  default     = null
+  description = "Start and stop the VM on a schedule to save cost; apps, API, Studio and CI deployments are down in between (README). Null: always on"
+}
+
 variable "admin_cidrs" {
   type        = list(string)
   default     = []

@@ -80,6 +80,24 @@ downtime, verification):
 upgrade script's backups, rollback tags or verification. Keep it for the first install and for a change of the
 installer's values.
 
+## Office hours
+
+With `office_hours` set (terraform.tfvars.example: 8h to 19h on weekdays, Paris time), EventBridge Scheduler starts
+and stops the VM, through a `<name>-scheduler` role limited to that instance. Everything is down in between: the apps,
+the API and MCP connector, Studio, CI deployments and Claude Code on the web sessions. Every container comes back on
+boot (apps stopped by their builder stay stopped), and the daily backup runs at the first boot after `backup_hour`
+(02:00 UTC by default): every weekday morning. A stop cuts any running upgrade or deployment, so keep upgrades away
+from the stop time.
+
+Outside the hours, start it by hand (IAM action `ec2:StartInstances`); the next scheduled stop catches it:
+
+```bash
+aws ec2 start-instances --region "$(tofu output -raw region)" --instance-ids "$(tofu output -raw instance_id)"
+```
+
+Applying it needs, besides the IAM role actions the module already uses: `scheduler:CreateSchedule`, `GetSchedule`,
+`UpdateSchedule` and `DeleteSchedule`, and `iam:PassRole` of `<name>-scheduler` to `scheduler.amazonaws.com`.
+
 ## SES sandbox
 
 A new account only delivers to verified addresses. Request production access once (AWS answers by email, usually

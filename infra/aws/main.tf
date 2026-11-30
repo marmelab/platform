@@ -162,6 +162,41 @@ resource "aws_eip_association" "platform" {
   allocation_id = aws_eip.platform.id
 }
 
+# --- Office hours (optional): EventBridge Scheduler starts and stops the VM, through a role that can do only that ----
+resource "aws_iam_role" "scheduler" {
+  count = var.office_hours != null ? 1 : 0
+  name  = "${var.name}-scheduler"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "scheduler.amazonaws.com" }, Action = "sts:AssumeRole" }]
+  })
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  count = var.office_hours != null ? 1 : 0
+  name  = "start-stop-instance"
+  role  = aws_iam_role.scheduler[0].name
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = ["ec2:StartInstances", "ec2:StopInstances"], Resource = aws_instance.platform.arn }]
+  })
+}
+
+resource "aws_scheduler_schedule" "office_hours" {
+  for_each                     = var.office_hours != null ? { start = var.office_hours.start, stop = var.office_hours.stop } : {}
+  name                         = "${var.name}-${each.key}"
+  schedule_expression          = each.value
+  schedule_expression_timezone = var.office_hours.timezone
+  flexible_time_window {
+    mode = "OFF"
+  }
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:ec2:${each.key}Instances"
+    role_arn = aws_iam_role.scheduler[0].arn
+    input    = jsonencode({ InstanceIds = [aws_instance.platform.id] })
+  }
+}
+
 # --- DNS: the wildcard covers api., admin. and every app, the apex Studio (INSTALL.md §3) --------------------------
 resource "aws_route53_record" "wildcard" {
   zone_id = local.zone_id
