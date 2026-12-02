@@ -38,7 +38,7 @@ import { currentTarget } from "./fsutil.ts";
 import { sendPlatformMail } from "./mailer.ts";
 import { ROUTING_MARKERS } from "./router.ts";
 import { S3Client } from "./s3.ts";
-import { dayKey, expiredBackups } from "./backup-retention.ts";
+import { expiredBackups, localDayHour } from "./backup-retention.ts";
 import { type BackupSettings, getSettings } from "./settings.ts";
 import { saveStorageXattrs, storageFilesDir } from "./storage-realtime.ts";
 
@@ -507,8 +507,8 @@ export async function failInterruptedBackups() {
 }
 
 /**
- * Checks every BACKUP_CHECK_INTERVAL_SECONDS whether today's run is due (enabled, the UTC hour reached, not claimed
- * yet today) and runs it in the background. The claim (backup_state.scheduled_on) makes one run per day across
+ * Checks every BACKUP_CHECK_INTERVAL_SECONDS whether today's run is due (enabled, the hour reached in backup_timezone,
+ * not claimed yet that day) and runs it in the background. The claim (backup_state.scheduled_on) makes one run per day across
  * processes and restarts; a run interrupted by a restart is not resumed that day (the dashboard shows the apps without
  * a recent backup).
  */
@@ -519,14 +519,14 @@ export function startBackupScheduler() {
     running = true;
     try {
       const { backup } = await getSettings();
-      const now = new Date();
-      if (!backup.enabled || now.getUTCHours() < backup.hour) return;
+      const { day, hour } = localDayHour(new Date(), backup.timezone);
+      if (!backup.enabled || hour < backup.hour) return;
       const claimed = await one(
         `insert into backup_state (id, scheduled_on) values (1, $1::date)
          on conflict (id) do update set scheduled_on = excluded.scheduled_on
            where backup_state.scheduled_on is distinct from excluded.scheduled_on
          returning id`,
-        [dayKey(now)],
+        [day],
       );
       if (!claimed) return;
       const result = await runScheduledBackups();

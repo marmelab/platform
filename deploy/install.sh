@@ -28,7 +28,8 @@
 #   --local switches an install back to the local mode.
 #   Every value can also come from the environment, under its deploy/.env name: PLATFORM_DOMAIN, ACME_EMAIL, ACME_CA,
 #   ADMIN_EMAIL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_SENDER_EMAIL, CI_ALLOWED_WORKFLOWS, OIDC_ISSUER,
-#   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_REGION, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY.
+#   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_REGION, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY,
+#   BACKUP_HOUR, BACKUP_TIMEZONE.
 #   Precedence: option, environment (or --env-file), value kept in deploy/.env, prompt. An empty value in the
 #   environment is ignored: to remove a kept value (an SMTP relay no longer used), delete its line from deploy/.env.
 # Environment: STUDIO_BUILD=1 rebuilds the Studio image, REALTIME_BUILD=1 the patched Realtime image (patches/realtime).
@@ -338,6 +339,9 @@ else
   else
     warn "no S3 bucket: backups stay on this host's backups volume (copy them elsewhere, docs/INSTALL.md)"
   fi
+  # a VM stopped at night (infra/aws office hours) backs up during the day
+  [ -n "${BACKUP_HOUR:-}" ] && set_value BACKUP_HOUR "$BACKUP_HOUR"
+  [ -n "${BACKUP_TIMEZONE:-}" ] && set_value BACKUP_TIMEZONE "$BACKUP_TIMEZONE"
 
   ADMIN_EMAIL="${OPT_ADMIN_EMAIL:-${ADMIN_EMAIL:-}}"
   if ! grep -q '^PLATFORM_ADMIN_EMAIL=' .env.local 2>/dev/null; then

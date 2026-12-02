@@ -162,6 +162,47 @@ resource "aws_eip_association" "platform" {
   allocation_id = aws_eip.platform.id
 }
 
+# --- Office hours (optional): EventBridge Scheduler starts and stops the VM, through a role that can do only that ----
+resource "aws_iam_role" "scheduler" {
+  count = var.office_hours != null ? 1 : 0
+  name  = "${var.name}-scheduler"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow", Principal = { Service = "scheduler.amazonaws.com" }, Action = "sts:AssumeRole",
+      Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } } # schedules of this account only
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  count = var.office_hours != null ? 1 : 0
+  name  = "start-stop-instance"
+  role  = aws_iam_role.scheduler[0].name
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = ["ec2:StartInstances", "ec2:StopInstances"], Resource = aws_instance.platform.arn }]
+  })
+}
+
+resource "aws_scheduler_schedule" "office_hours" {
+  for_each = var.office_hours != null ? {
+    start = { time = split(":", var.office_hours.start), days = var.office_hours.start_days }
+    stop  = { time = split(":", var.office_hours.stop), days = var.office_hours.stop_days }
+  } : {}
+  name                         = "${var.name}-${each.key}"
+  schedule_expression          = "cron(${tonumber(each.value.time[1])} ${tonumber(each.value.time[0])} ? * ${each.value.days} *)"
+  schedule_expression_timezone = var.office_hours.timezone
+  flexible_time_window {
+    mode = "OFF"
+  }
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:ec2:${each.key}Instances"
+    role_arn = aws_iam_role.scheduler[0].arn
+    input    = jsonencode({ InstanceIds = [aws_instance.platform.id] })
+  }
+}
+
 # --- DNS: the wildcard covers api., admin. and every app, the apex Studio (INSTALL.md §3) --------------------------
 resource "aws_route53_record" "wildcard" {
   zone_id = local.zone_id
@@ -340,6 +381,7 @@ locals {
     var.acme_email != "" ? ["ACME_EMAIL=${var.acme_email}"] : [],
     var.admin_email != "" ? ["ADMIN_EMAIL=${var.admin_email}"] : [],
     local.ci_allowed != "" ? ["CI_ALLOWED_WORKFLOWS=${local.ci_allowed}"] : [],
+    var.office_hours != null ? ["BACKUP_HOUR=${var.office_hours.backup_hour}", "BACKUP_TIMEZONE=${var.office_hours.timezone}"] : [],
     [""],
   ))
 }

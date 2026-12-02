@@ -2,7 +2,7 @@
 // manual and pre-restore backups by age, final backups by age, failed attempts forgotten after 30 days.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expiredBackups, type RetentionRow, weekKey } from "../src/backup-retention.ts";
+import { expiredBackups, localDayHour, type RetentionRow, weekKey } from "../src/backup-retention.ts";
 
 const settings = { keepDaily: 3, keepWeekly: 2, manualRetentionDays: 30, finalRetentionDays: 90 };
 const NOW = new Date("2026-10-03T12:00:00Z"); // a Saturday
@@ -16,6 +16,14 @@ test("ISO weeks start on Monday (UTC)", () => {
   assert.equal(weekKey(new Date("2026-10-03T23:59:00Z")), "2026-09-28");
   assert.equal(weekKey(new Date("2026-09-28T00:00:00Z")), "2026-09-28");
   assert.equal(weekKey(new Date("2026-09-27T23:59:00Z")), "2026-09-21");
+});
+
+test("the daily run's day and hour in its time zone, daylight saving time included", () => {
+  assert.deepEqual(localDayHour(new Date("2026-07-01T16:30:00Z"), "UTC"), { day: "2026-07-01", hour: 16 });
+  assert.deepEqual(localDayHour(new Date("2026-07-01T16:30:00Z"), "Europe/Paris"), { day: "2026-07-01", hour: 18 }); // UTC+2
+  assert.deepEqual(localDayHour(new Date("2026-12-01T17:30:00Z"), "Europe/Paris"), { day: "2026-12-01", hour: 18 }); // UTC+1
+  assert.deepEqual(localDayHour(new Date("2026-07-01T23:30:00Z"), "Asia/Tokyo"), { day: "2026-07-02", hour: 8 });
+  assert.deepEqual(localDayHour(new Date("2026-07-01T22:00:00Z"), "Europe/Paris"), { day: "2026-07-02", hour: 0 }); // not 24
 });
 
 test("scheduled: the newest of the last N days, plus the newest of the last M weeks", () => {

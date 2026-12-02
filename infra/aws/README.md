@@ -80,6 +80,47 @@ downtime, verification):
 upgrade script's backups, rollback tags or verification. Keep it for the first install and for a change of the
 installer's values.
 
+## Office hours
+
+With `office_hours` set, EventBridge Scheduler starts and stops the VM, through a `<name>-scheduler` role limited to
+that instance. Every field is optional; the defaults start the VM at 08:00 Monday to Friday and stop it at 19:00 every
+day, Paris time (stopping every day also stops a manual start on a day off), and back up the apps at 18:00:
+
+```hcl
+office_hours = {
+  timezone    = "America/New_York" # IANA time zone name, of every time below
+  start       = "07:30"            # HH:MM
+  stop        = "20:00"
+  start_days  = "MON-SAT"          # cron day-of-week: "MON-FRI", "MON,WED,FRI", "*" (every day)
+  stop_days   = "*"
+  backup_hour = 17                 # whole hour
+}
+```
+
+While the VM is stopped, everything is down: the apps, the API and MCP connector, Studio, CI deployments and Claude
+Code on the web sessions. Every container comes back on boot (apps stopped by their builder stay stopped).
+
+The daily backup runs the first time the platform is up at or after `backup_hour` in a day of the same time zone
+(daylight saving time included). Keep it inside the hours with a margin before the stop for the run to finish: one
+after the stop never comes, and no backup runs at all. Both reach the platform through the env file (`BACKUP_HOUR`,
+`BACKUP_TIMEZONE`), so at install time; on an installed platform, set them on the VM:
+
+```bash
+docker exec plat-control-plane node src/cli.ts set-setting backup_timezone Europe/Paris
+docker exec plat-control-plane node src/cli.ts set-setting backup_hour 18
+```
+
+A stop cuts any running backup, upgrade or deployment, so keep upgrades away from the stop time.
+
+Outside the hours, start it by hand (IAM action `ec2:StartInstances`); the next scheduled stop catches it:
+
+```bash
+aws ec2 start-instances --region "$(tofu output -raw region)" --instance-ids "$(tofu output -raw instance_id)"
+```
+
+Applying it needs, besides the IAM role actions the module already uses: `scheduler:CreateSchedule`, `GetSchedule`,
+`UpdateSchedule` and `DeleteSchedule`, and `iam:PassRole` of `<name>-scheduler` to `scheduler.amazonaws.com`.
+
 ## SES sandbox
 
 A new account only delivers to verified addresses. Request production access once (AWS answers by email, usually

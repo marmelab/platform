@@ -33,7 +33,8 @@ export interface BackupRecord extends RaRecord {
 
 export interface BackupStatus {
   enabled: boolean;
-  hour_utc: number;
+  hour: number;
+  timezone: string;
   keep_daily: number;
   keep_weekly: number;
   manual_retention_days: number;
@@ -209,7 +210,7 @@ function BackupSettingsCard() {
       <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
         <div>
           <div className="text-xs text-muted-foreground">Schedule</div>
-          {status.enabled ? `Daily at ${String(status.hour_utc).padStart(2, "0")}:00 UTC` : "Scheduled backups are off"}
+          {status.enabled ? `Daily at ${String(status.hour).padStart(2, "0")}:00 ${status.timezone}` : "Scheduled backups are off"}
           <div className="text-muted-foreground">
             Kept: {status.keep_daily} daily, {status.keep_weekly} weekly; manual {status.manual_retention_days} days; final{" "}
             {status.final_retention_days} days

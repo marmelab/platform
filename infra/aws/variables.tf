@@ -38,6 +38,29 @@ variable "volume_gb" {
   description = "Root volume size (images, databases, Storage files, local backups)"
 }
 
+variable "office_hours" {
+  type = object({
+    timezone   = optional(string, "Europe/Paris") # IANA name: "America/New_York", "Asia/Tokyo"...
+    start      = optional(string, "08:00")        # local time the VM starts
+    stop       = optional(string, "19:00")        # local time it stops
+    start_days = optional(string, "MON-FRI")      # cron day-of-week: "MON-FRI", "MON-SAT", "MON,WED,FRI", "*" (every day)
+    stop_days  = optional(string, "*")            # every day: a manual start on a day off is stopped too
+    # local hour of the daily backup (platform settings backup_hour and backup_timezone), inside the hours with a
+    # margin before the stop for the run to finish
+    backup_hour = optional(number, 18)
+  })
+  default     = null
+  description = "Start and stop the VM on a schedule to save cost; apps, API, Studio and CI deployments are down in between (README). Null: always on"
+  validation {
+    condition     = var.office_hours == null ? true : alltrue([for t in [var.office_hours.start, var.office_hours.stop] : can(regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$", t))])
+    error_message = "office_hours.start and office_hours.stop are times of day, HH:MM (e.g. \"08:30\")."
+  }
+  validation {
+    condition     = var.office_hours == null ? true : contains(range(24), var.office_hours.backup_hour)
+    error_message = "office_hours.backup_hour is a whole hour, 0 to 23."
+  }
+}
+
 variable "admin_cidrs" {
   type        = list(string)
   default     = []

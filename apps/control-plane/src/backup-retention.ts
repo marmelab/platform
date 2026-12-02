@@ -22,6 +22,13 @@ export const weekKey = (date: Date) => {
   return dayKey(day);
 };
 
+/** The day (YYYY-MM-DD) and the hour (0 to 23) of the date in an IANA time zone: when the daily run is due. */
+export const localDayHour = (date: Date, timeZone: string) => {
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  const part = Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]));
+  return { day: `${part.year}-${part.month}-${part.day}`, hour: Number(part.hour) };
+};
+
 /**
  * The backups to delete (pure, unit-tested). Per app (slug), scheduled backups: the newest of each of the last
  * `keepDaily` days that have one, and the newest of each of the last `keepWeekly` ISO weeks that have one, are kept.

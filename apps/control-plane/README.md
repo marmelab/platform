@@ -379,7 +379,8 @@ Backups and restore of the apps (M7, journey A4, `src/backups.ts`, `src/restore.
 | Key | Environment | Default | |
 |---|---|---|---|
 | `backup_enabled` | `BACKUP_ENABLED` | `true` | the daily run |
-| `backup_hour` | `BACKUP_HOUR` | `2` | the run starts at or after this hour, **UTC**, once per UTC day (checked every `BACKUP_CHECK_INTERVAL_SECONDS`, 300). The claim is recorded in `backup_state`: one run per day across processes and restarts; a platform started after that hour runs the day's backups at once. A run interrupted by a restart is not resumed that day (its `running` rows become `failed` at the next start, and the dashboard lists the apps without a backup for 36 h) |
+| `backup_hour` | `BACKUP_HOUR` | `2` | the run starts at or after this hour of `backup_timezone`, once per day of that time zone (checked every `BACKUP_CHECK_INTERVAL_SECONDS`, 300). The claim is recorded in `backup_state`: one run per day across processes and restarts; a platform started after that hour runs the day's backups at once, one down from that hour to the end of the day runs none that day. A run interrupted by a restart is not resumed that day (its `running` rows become `failed` at the next start, and the dashboard lists the apps without a backup for 36 h) |
+| `backup_timezone` | `BACKUP_TIMEZONE` | `UTC` | IANA time zone of `backup_hour` and of its day (`Europe/Paris`), daylight saving time included |
 | `backup_keep_daily` | `BACKUP_KEEP_DAILY` | `7` | scheduled backups kept per app: the newest of each of the last N days that have one... |
 | `backup_keep_weekly` | `BACKUP_KEEP_WEEKLY` | `4` | ...plus the newest of each of the last M ISO weeks (UTC) that have one |
 | `backup_manual_retention_days` | `BACKUP_MANUAL_RETENTION_DAYS` | `30` | manual and pre-restore backups |

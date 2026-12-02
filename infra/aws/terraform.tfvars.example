@@ -5,6 +5,7 @@ zone_name = "example.com" # the Route 53 hosted zone that holds the domain (or t
 region    = "eu-west-3"
 # instance_type = "t3.xlarge"
 # volume_gb     = 100
+# office_hours  = { timezone = "Europe/Paris", start = "08:00", stop = "19:00", start_days = "MON-FRI", stop_days = "*", backup_hour = 18 } # VM off nights and weekends (README)
 # admin_cidrs   = ["203.0.113.0/24"] # SSH from the office; empty: SSM Session Manager only
 # backup_bucket = "example-platform-backups"
 # dmarc_email   = "dmarc@example.com" # DMARC aggregate reports

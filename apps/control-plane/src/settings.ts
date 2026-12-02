@@ -33,10 +33,12 @@ export interface Settings {
 }
 
 export interface BackupSettings {
-  /** Daily scheduled backups of every app (the scheduler runs once per UTC day, at or after `hour`). */
+  /** Daily scheduled backups of every app (the scheduler runs once per day of `timezone`, at or after `hour`). */
   enabled: boolean;
-  /** Hour of the day (UTC, 0 to 23) at or after which the daily run starts. */
+  /** Hour of the day (in `timezone`, 0 to 23) at or after which the daily run starts. */
   hour: number;
+  /** IANA time zone of `hour` and of the day ("UTC", "Europe/Paris"): daylight saving time included. */
+  timezone: string;
   /** Scheduled backups kept: the newest of each of the last `keepDaily` days... */
   keepDaily: number;
   /** ...and the newest of each of the last `keepWeekly` ISO weeks. */
@@ -67,7 +69,8 @@ export interface S3Settings {
 export function backupSummary(backup: BackupSettings) {
   return {
     enabled: backup.enabled,
-    hour_utc: backup.hour,
+    hour: backup.hour,
+    timezone: backup.timezone,
     keep_daily: backup.keepDaily,
     keep_weekly: backup.keepWeekly,
     manual_retention_days: backup.manualRetentionDays,
@@ -215,6 +218,7 @@ export const SETTING_KEYS = {
   sso_password_login: "SSO_PASSWORD_LOGIN",
   backup_enabled: "BACKUP_ENABLED",
   backup_hour: "BACKUP_HOUR",
+  backup_timezone: "BACKUP_TIMEZONE",
   backup_keep_daily: "BACKUP_KEEP_DAILY",
   backup_keep_weekly: "BACKUP_KEEP_WEEKLY",
   backup_manual_retention_days: "BACKUP_MANUAL_RETENTION_DAYS",
@@ -261,6 +265,13 @@ const days = (key: string, value: string) => {
   if (!Number.isInteger(n) || n < 1 || n > 3650) throw new Error(`${key} must be a whole number of days (1 to 3650)`);
   return n;
 };
+const timeZone = (key: string, value: string) => {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    throw new Error(`${key} must be an IANA time zone, e.g. UTC or Europe/Paris`);
+  }
+};
 export type SettingKey = keyof typeof SETTING_KEYS;
 
 export function validateSetting(key: string, value: string): asserts key is SettingKey {
@@ -271,6 +282,7 @@ export function validateSetting(key: string, value: string): asserts key is Sett
   if (key === "claude_web_environment" && /[\r\n]/.test(value)) throw new Error("claude_web_environment: no line breaks");
   if (DAYS.includes(key)) days(key, value);
   if (key in INTEGERS) integer(key, value, ...INTEGERS[key]!);
+  if (key === "backup_timezone") timeZone(key, value);
   if (key === "backup_s3_endpoint" && value !== "") {
     let url: URL;
     try {
@@ -397,6 +409,7 @@ export async function getSettings(): Promise<Settings> {
     backup: {
       enabled: bool("backup_enabled", get("backup_enabled", d.backupEnabled)),
       hour: integer("backup_hour", get("backup_hour", d.backupHour), 0, 23),
+      timezone: timeZone("backup_timezone", get("backup_timezone", d.backupTimezone)),
       keepDaily: integer("backup_keep_daily", get("backup_keep_daily", d.backupKeepDaily), 1, 366),
       keepWeekly: integer("backup_keep_weekly", get("backup_keep_weekly", d.backupKeepWeekly), 0, 520),
       manualRetentionDays: days("backup_manual_retention_days", get("backup_manual_retention_days", d.backupManualRetentionDays)),

@@ -56,7 +56,8 @@ file (section 5).
 
 [`infra/aws/`](../infra/aws/README.md) creates everything of this section on AWS: the VM (Ubuntu 24.04 with Docker,
 Elastic IP, 80/443 open, SSM Session Manager), the wildcard and apex records in Route 53, a private versioned S3 bucket with a
-user limited to it, and Amazon SES as the relay (domain identity with DKIM, SMTP credentials). `tofu apply`, then
+user limited to it, and Amazon SES as the relay (domain identity with DKIM, SMTP credentials); optionally, office
+hours that stop the VM at night and on weekends to save cost (`office_hours`, the module's README). `tofu apply`, then
 `infra/aws/remote-install.sh` runs section 5 on the VM through SSM, without a shell: the env file is handed to the VM
 as an SSM parameter. The VM clones the company's platform repository (section 7) without credentials: the script
 needs it public, or a deploy key placed on the VM first (the module's README). Otherwise, or for another provider,
@@ -307,10 +308,11 @@ DMARC for it on that domain. To change it later: `deploy/install.sh --smtp-host 
 
 ## 9. Backups, S3 and the master key
 
-- Every app is backed up daily at `BACKUP_HOUR` (02:00 UTC by default): database dump, Storage files, live frontend and
-  functions, and the app's keys and function secrets encrypted with `PLATFORM_MASTER_KEY`. Retention: 7 daily, 4
-  weekly, manual backups 30 days, final backups of deleted apps 90 days. Failures show on the dashboard and are emailed
-  to the admins. Restores: admin console (app page, Backups) or CLI `restore-app` (control plane README, "Backups").
+- Every app is backed up daily at `BACKUP_HOUR` (02:00 by default) in `BACKUP_TIMEZONE` (UTC by default): database
+  dump, Storage files, live frontend and functions, and the app's keys and function secrets encrypted with
+  `PLATFORM_MASTER_KEY`. Retention: 7 daily, 4 weekly, manual backups 30 days, final backups of deleted apps 90 days.
+  Failures show on the dashboard and are emailed to the admins. Restores: admin console (app page, Backups) or CLI
+  `restore-app` (control plane README, "Backups").
 - **Use an S3 bucket** in another location than the VM (`--backup-s3-*`): give the platform a key limited to that
   bucket, and turn on the bucket's server-side encryption and versioning or object lock if available. Backups are not
   encrypted client-side (TECH_DEBT CP-19).

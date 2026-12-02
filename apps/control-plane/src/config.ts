@@ -189,9 +189,10 @@ export const config = {
     ssoRequireVerifiedEmail: optional("SSO_REQUIRE_VERIFIED_EMAIL") ?? "true",
     ssoAutoCreate: optional("SSO_AUTO_CREATE") ?? "off",
     ssoPasswordLogin: optional("SSO_PASSWORD_LOGIN") ?? "everyone",
-    /** Backups (M7, backups.ts): daily at BACKUP_HOUR (UTC), on the backups volume unless the S3 target is set. */
+    /** Backups (M7, backups.ts): daily at BACKUP_HOUR (in BACKUP_TIMEZONE), on the backups volume unless the S3 target is set. */
     backupEnabled: optional("BACKUP_ENABLED") ?? "true",
     backupHour: optional("BACKUP_HOUR") ?? "2",
+    backupTimezone: optional("BACKUP_TIMEZONE") ?? "UTC",
     backupKeepDaily: optional("BACKUP_KEEP_DAILY") ?? "7",
     backupKeepWeekly: optional("BACKUP_KEEP_WEEKLY") ?? "4",
     backupManualRetentionDays: optional("BACKUP_MANUAL_RETENTION_DAYS") ?? "30",

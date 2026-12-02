@@ -43,7 +43,7 @@ const BUCKET = `e2e-${RUN}`;
 const PREFIX = "platform/backups";
 const work = mkdtempSync(join(tmpdir(), "plat-bk-"));
 const BACKUP_KEYS = [
-  "backup_enabled", "backup_hour", "backup_keep_daily", "backup_keep_weekly", "backup_manual_retention_days",
+  "backup_enabled", "backup_hour", "backup_timezone", "backup_keep_daily", "backup_keep_weekly", "backup_manual_retention_days",
   "backup_final_retention_days", "backup_s3_endpoint", "backup_s3_bucket", "backup_s3_region", "backup_s3_access_key_id",
   "backup_s3_secret_access_key", "backup_s3_prefix", "backup_s3_path_style",
 ];
